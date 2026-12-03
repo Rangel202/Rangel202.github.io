@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gabriel Rangel · Desenvolvedor Web Júnior</title>
+<title>Gabriel Rangel · Desenvolvedor Web Júnior em Porto Alegre</title>
 <link rel="canonical" href="https://rangel202.github.io/">
-<meta name="description" content="Gabriel Rangel, desenvolvedor web júnior: sites para clientes, APIs com Node.js, testes automatizados e suporte de TI.">
+<meta name="description" content="Gabriel Rangel, desenvolvedor web júnior em Porto Alegre: sites para clientes com React e Next.js, APIs em Node.js e MySQL, testes automatizados e suporte de TI.">
 <meta name="author" content="Gabriel Puchivailo Rangel">
 <meta name="theme-color" content="#0b0e17">
 <!-- Prévia do link no LinkedIn, WhatsApp e redes -->
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Gabriel Rangel">
 <meta property="og:title" content="Gabriel Rangel · Desenvolvedor Web Júnior">
-<meta property="og:description" content="Sites para clientes, APIs com Node.js, testes automatizados e suporte de TI. Veja meus projetos.">
+<meta property="og:description" content="Gabriel Rangel, desenvolvedor web júnior em Porto Alegre: sites para clientes com React e Next.js, APIs em Node.js e MySQL, testes automatizados e suporte de TI.">
 <meta property="og:url" content="https://rangel202.github.io/">
 <meta property="og:image" content="https://rangel202.github.io/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -933,6 +933,7 @@ code { font-family: var(--font-mono); font-size: 0.92em; padding: 1px 6px; borde
 .code-intro { margin: 28px 0 14px; color: var(--muted); }
 .code-intro a { color: var(--primary); }
 .code-tabs { display: flex; align-items: stretch; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.code-tablist { display: flex; align-items: stretch; }
 .code-tab {
   padding: 12px 16px;
   border: 0;
@@ -1530,8 +1531,11 @@ a.channel:hover { border-color: var(--primary); transform: translateY(-2px); }
         <div class="acad-grid" id="acad"></div>
         <p class="code-intro" id="code-intro"></p>
         <div class="code-card glow">
-          <div class="code-tabs" role="tablist" aria-label="Arquivos" id="code-tabs"></div>
-          <pre class="code" id="code" tabindex="0"></pre>
+          <div class="code-tabs">
+            <div class="code-tablist" role="tablist" aria-label="Arquivos do repositório" id="code-tabs"></div>
+            <span class="code-meta" id="code-meta"></span>
+          </div>
+          <pre class="code" id="code" tabindex="0" role="tabpanel"></pre>
         </div>
       </div>
 
@@ -2014,7 +2018,7 @@ const PERFIL = {
   $("status-text").textContent = P.status;
   $("local-text").textContent = P.local;
   const [primeiro, ...resto] = P.nome.trim().split(/\s+/);
-  $("hero-name").replaceChildren(h("span", { text: primeiro }), resto.length ? h("span", { class: "grad", text: resto.join(" ") }) : "");
+  $("hero-name").replaceChildren(h("span", { text: primeiro }), resto.length ? [" ", h("span", { class: "grad", text: resto.join(" ") })] : "");
   $("roles-sr").textContent = P.funcoes.join(", ");
   $("hero-bio").replaceChildren(...rich(P.subtitulo));
   $("cv-hero").href = P.curriculo.arquivo;
@@ -2176,21 +2180,33 @@ const PERFIL = {
     ": as rotas e o controller de atendimentos, com Express e Sequelize."
   );
   const codeEl = $("code");
-  const meta = h("span", { class: "code-meta" });
+  const meta = $("code-meta");
   const abrirArquivo = (i) => {
     const arq = P.codigo.arquivos[i];
-    [...$("code-tabs").querySelectorAll(".code-tab")].forEach((b, k) => b.setAttribute("aria-selected", String(k === i)));
+    [...$("code-tabs").querySelectorAll(".code-tab")].forEach((b, k) => {
+      b.setAttribute("aria-selected", String(k === i));
+      b.tabIndex = k === i ? 0 : -1;
+    });
+    codeEl.setAttribute("aria-labelledby", "aba-" + i);
     codeEl.replaceChildren(...arq.linhas.map((l) => h("span", { class: "line" }, l ? realce(l) : " ")));
     codeEl.scrollTop = 0;
     meta.replaceChildren(outLink(repoCodigo + "/blob/HEAD/" + arq.caminho, null, arq.caminho + " ↗"));
   };
   $("code-tabs").replaceChildren(
     ...P.codigo.arquivos.map((a, i) => {
-      const b = h("button", { class: "code-tab", type: "button", role: "tab", text: a.aba });
+      const b = h("button", { class: "code-tab", type: "button", role: "tab", id: "aba-" + i, "aria-controls": "code", text: a.aba });
       b.addEventListener("click", () => abrirArquivo(i));
+      // Setas do teclado trocam de aba, como num editor
+      b.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        const total = P.codigo.arquivos.length;
+        const prox = (i + (e.key === "ArrowRight" ? 1 : -1) + total) % total;
+        abrirArquivo(prox);
+        $("aba-" + prox).focus();
+      });
       return b;
-    }),
-    meta
+    })
   );
   abrirArquivo(0);
 
